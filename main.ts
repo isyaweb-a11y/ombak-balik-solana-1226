@@ -167,8 +167,9 @@ await runBars({
         sl.halved = false;
       }
       sl.lastBuyPx = feat.get(s)!.px;
-      if (sl.kind !== 'dip') sl.kind = kind;
-      if (kind === 'dip') sl.kind = 'dip';
+      // A washout position keeps its quick-exit rules even if the trend
+      // sleeve later tops it up; every other buy adopts its sleeve's rules.
+      if (kind === 'dip' || sl.kind !== 'dip') sl.kind = kind;
       return true;
     };
     const byScore = (score: (s: string) => number) =>
@@ -214,9 +215,12 @@ await runBars({
         const f = feat.get(s)!;
         return -(f.r12 + f.r6 + 0.5 * f.r24);
       });
+      // Full concentration only on the strong signal; the medium signal
+      // (12h confirmation without a fresh 6h thrust) sizes a step smaller.
+      const target = strong ? 0.23 : 0.2;
       for (const s of ranked.slice(0, 4)) {
         if (t < sleeve(s).coolUntil) continue;
-        buy(s, 0.23 - weight(s), 'trend');
+        buy(s, target - weight(s), 'trend');
       }
       if (buys.length) return buys;
     }
